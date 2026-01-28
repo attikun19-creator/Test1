@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Bed Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background-color: #f0f2f5; padding: 40px; }
+        .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: inline-block; }
+        .slot-grid { display: flex; gap: 20px; margin-top: 20px; }
+        .slot { width: 150px; height: 180px; border-radius: 15px; border: none; color: white; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: 0.3s; position: relative; }
+        .available { background-color: #2ecc71; box-shadow: 0 5px #27ae60; }
+        .available:active { transform: translateY(3px); box-shadow: 0 2px #27ae60; }
+        .occupied { background-color: #e74c3c; cursor: not-allowed; opacity: 0.8; }
+        .status-label { font-size: 0.8rem; font-weight: normal; display: block; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🏥 ระบบจัดการเตียงผู้ป่วย</h1>
+        <p>สถานะปัจจุบันของช่องจอด</p>
+        
+        <div class="slot-grid">
+            <button id="btnA1" class="slot available" onclick="sendBed('A1')">
+                A1 <span id="statA1" class="status-label">ว่าง (กดเพื่อส่ง)</span>
+            </button>
+            <button id="btnA2" class="slot available" onclick="sendBed('A2')">
+                A2 <span id="statA2" class="status-label">ว่าง (กดเพื่อส่ง)</span>
+            </button>
+        </div>
+        <p style="margin-top:20px; color:#666;">คำสั่งล่าสุด: <span id="lastCommand">-</span></p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // นี่คือส่วนที่คุณต้องนำค่ามาวาง (ผมวางให้แล้วตามที่คุณส่งมา)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDn5cYoLlkSXDVKVjrkOotSAOgktPTy9x8",
+            authDomain: "smartbed-project-ba5e4.firebaseapp.com",
+            databaseURL: "https://smartbed-project-ba5e4-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "smartbed-project-ba5e4",
+            storageBucket: "smartbed-project-ba5e4.firebasestorage.app",
+            messagingSenderId: "727608152921",
+            appId: "1:727608152921:web:465aca25e6cc790bc83248",
+            measurementId: "G-HFPKX4FWHN"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // ฟังก์ชันส่งคำสั่งไปที่เตียง
+        window.sendBed = (slot) => {
+            set(ref(db, 'commands/targetSlot'), slot);
+            alert("ยืนยัน! กำลังสั่งให้เตียงไปที่ช่อง: " + slot);
+        };
+
+        // แสดงสถานะคำสั่งล่าสุดบนหน้าจอ
+        onValue(ref(db, 'commands/targetSlot'), (snapshot) => {
+            document.getElementById('lastCommand').innerText = snapshot.val() || "ไม่มี";
+        });
+
+        // ตรวจสอบสถานะช่องจอด (ถ้ามีเซนเซอร์ส่งค่ามา)
+        onValue(ref(db, 'parking_slots'), (snapshot) => {
+            const slots = snapshot.val() || {};
+            updateUI('A1', slots.A1);
+            updateUI('A2', slots.A2);
+        });
+
+        function updateUI(id, status) {
+            const btn = document.getElementById('btn' + id);
+            const label = document.getElementById('stat' + id);
+            if (status === 'occupied') {
+                btn.className = 'slot occupied';
+                label.innerText = 'ไม่ว่าง';
+                btn.disabled = true;
+            } else {
+                btn.className = 'slot available';
+                label.innerText = 'ว่าง (กดเพื่อส่ง)';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
